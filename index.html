@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasapalabra - Horno Túnel</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e1a;
+            --blue-pending: #1a5fb4;
+            --orange-active: #e67e22;
+            --green-correct: #27ae60;
+            --red-incorrect: #c0392b;
+            --gold: #f1c40f;
+            --glow-blue: #3498db;
+            --glow-orange: #f39c12;
+            --text-light: #ecf0f1;
+            --card-bg: rgba(20, 28, 50, 0.95);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+            background: radial-gradient(ellipse at center, #1a1f3a 0%, #0a0e1a 60%, #050810 100%);
+            min-height: 100vh;
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: 10px;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(1px 1px at 10% 15%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 25% 35%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 40% 10%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(1px 1px at 55% 45%, rgba(255, 255, 255, 0.4), transparent),
+                radial-gradient(1px 1px at 70% 20%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 85% 50%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 15% 60%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 60% 70%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 90% 30%, rgba(255, 255, 255, 0.4), transparent),
+                radial-gradient(2px 2px at 5% 80%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(2px 2px at 50% 5%, rgba(255, 255, 255, 0.8), transparent),
+                radial-gradient(2px 2px at 95% 85%, rgba(255, 255, 255, 0.6), transparent);
+            animation: twinkle 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 12px 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timer-display {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(241, 196, 15, 0.7), 0 0 40px rgba(241, 196, 15, 0.3), 0 2px 4px rgba(0, 0, 0, 0.6);
+            font-variant-numeric: tabular-nums;
+            font-family: 'Courier New', monospace;
+            min-width: 120px;
+            text-align: center;
+        }
+        .timer-display.urgent {
+            color: #e74c3c;
+            text-shadow: 0 0 20px rgba(231, 76, 60, 0.8), 0 0 40px rgba(231, 76, 60, 0.4), 0 2px 4px rgba(0, 0, 0, 0.6);
+            animation: pulse-urgent 0.6s ease-in-out infinite;
+        }
+        @keyframes pulse-urgent {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .score-badges {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .badge {
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+            text-align: center;
+            min-width: 70px;
+        }
+        .badge-success {
+            background: rgba(39, 174, 96, 0.3);
+            border-color: #27ae60;
+            color: #2ecc71;
+            box-shadow: 0 0 15px rgba(39, 174, 96, 0.3);
+        }
+        .badge-error {
+            background: rgba(192, 57, 43, 0.3);
+            border-color: #c0392b;
+            color: #e74c3c;
+            box-shadow: 0 0 15px rgba(192, 57, 43, 0.3);
+        }
+
+        .rosco-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rosco-ring {
+            position: absolute;
+            width: 88%;
+            height: 88%;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 60px rgba(52, 152, 219, 0.15), 0 0 120px rgba(52, 152, 219, 0.05), inset 0 0 30px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+        .rosco-ring.inner {
+            width: 72%;
+            height: 72%;
+            border-width: 1px;
+            border-style: dashed;
+            box-shadow: none;
+            opacity: 0.5;
+        }
+
+        .center-logo {
+            position: absolute;
+            width: 22%;
+            height: 22%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(255,215,0,0.05) 70%);
+            border: 2px solid rgba(255,215,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 900;
+            color: var(--gold);
+            text-shadow: 0 0 20px rgba(241,196,15,0.8);
+            box-shadow: 0 0 40px rgba(241,196,15,0.3);
+            z-index: 10;
+            font-size: 0.9rem;
+            line-height: 1.3;
+            padding: 8px;
+        }
+
+        .letter-node {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            cursor: default;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+            border: 3px solid transparent;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+        .letter-node.pending {
+            background: rgba(26, 95, 180, 0.7);
+            border-color: #1a5fb4;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(26, 95, 180, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+        .letter-node.active {
+            background: rgba(230, 126, 34, 0.9);
+            border-color: #f39c12;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(243, 156, 18, 0.8), 0 0 60px rgba(243, 156, 18, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2);
+            animation: pulse-active 0.8s ease-in-out infinite;
+            z-index: 15;
+            width: 52px;
+            height: 52px;
+            font-size: 1.4rem;
+        }
+        @keyframes pulse-active {
+            0%,100% { box-shadow: 0 0 30px rgba(243,156,18,0.8), 0 0 60px rgba(243,156,18,0.4); }
+            50% { box-shadow: 0 0 45px rgba(243,156,18,1), 0 0 80px rgba(243,156,18,0.6), 0 0 100px rgba(243,156,18,0.3); }
+        }
+        .letter-node.correct {
+            background: rgba(39, 174, 96, 0.8);
+            border-color: #2ecc71;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.15);
+        }
+        .letter-node.incorrect {
+            background: rgba(192, 57, 43, 0.8);
+            border-color: #e74c3c;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .question-panel {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 18px 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        .question-panel .letter-indicator {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--gold);
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+        .question-panel .question-text {
+            font-size: 1.15rem;
+            line-height: 1.5;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 700px;
+        }
+        .btn {
+            padding: 12px 22px;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-correct {
+            background: rgba(39, 174, 96, 0.3);
+            border-color: #27ae60;
+            box-shadow: 0 0 20px rgba(39, 174, 96, 0.3);
+        }
+        .btn-incorrect {
+            background: rgba(192, 57, 43, 0.3);
+            border-color: #c0392b;
+            box-shadow: 0 0 20px rgba(192, 57, 43, 0.3);
+        }
+        .btn-pasapalabra {
+            background: rgba(243, 156, 18, 0.3);
+            border-color: #f39c12;
+            box-shadow: 0 0 20px rgba(243, 156, 18, 0.3);
+        }
+
+        .final-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .final-screen.show {
+            display: flex;
+        }
+        .final-card {
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 30px 35px;
+            text-align: center;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            max-width: 500px;
+            width: 90%;
+        }
+        .final-card h2 {
+            font-size: 2rem;
+            letter-spacing: 3px;
+            color: var(--gold);
+            text-shadow: 0 0 30px rgba(241, 196, 15, 0.6);
+            margin-bottom: 15px;
+        }
+        .final-card .result-stat {
+            font-size: 1.3rem;
+            margin: 8px 0;
+            font-weight: 600;
+        }
+        .final-card .effectiveness {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        .history-section {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            text-align: left;
+            font-size: 0.8rem;
+            color: #ccc;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+        }
+        .history-section h4 {
+            color: var(--gold);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 600px) {
+            .header-bar { padding: 10px 15px; gap: 8px; border-radius: 15px; }
+            .timer-display { font-size: 2rem; letter-spacing: 2px; min-width: 90px; }
+            .badge { padding: 6px 12px; font-size: 0.8rem; min-width: 50px; }
+            .letter-node { width: 30px; height: 30px; font-size: 0.75rem; border-width: 2px; }
+            .letter-node.active { width: 38px; height: 38px; font-size: 0.9rem; }
+            .question-panel { padding: 12px 15px; border-radius: 15px; }
+            .question-panel .question-text { font-size: 0.95rem; }
+            .btn { padding: 10px 16px; font-size: 0.8rem; border-radius: 25px; }
+            .rosco-ring { width: 90%; height: 90%; }
+            .rosco-ring.inner { width: 74%; height: 74%; }
+            .final-card { padding: 20px; }
+            .final-card h2 { font-size: 1.5rem; }
+            .center-logo { font-size: 0.7rem; width: 26%; height: 26%; }
+        }
+        @media (max-width: 380px) {
+            .letter-node { width: 24px; height: 24px; font-size: 0.6rem; }
+            .letter-node.active { width: 30px; height: 30px; font-size: 0.7rem; }
+            .btn { padding: 8px 12px; font-size: 0.7rem; }
+            .timer-display { font-size: 1.5rem; }
+            .center-logo { font-size: 0.6rem; width: 28%; height: 28%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div class="main-container">
+        <div class="header-bar">
+            <div class="timer-display" id="timerDisplay">05:00</div>
+            <div class="score-badges">
+                <div class="badge badge-success" id="badgeCorrect">✅ 0</div>
+                <div class="badge badge-error" id="badgeError">❌ 0</div>
+            </div>
+        </div>
+
+        <div class="rosco-wrapper" id="roscoWrapper">
+            <div class="rosco-ring"></div>
+            <div class="rosco-ring inner"></div>
+            <div class="center-logo">PASAPALABRA<br>OPERACIONES<br>UNITARIAS</div>
+        </div>
+
+        <div class="question-panel" id="questionPanel">
+            <div class="letter-indicator" id="letterIndicator">LETRA A</div>
+            <div class="question-text" id="questionText">Preparando juego...</div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-correct" id="btnCorrect" title="Respuesta correcta">✅ Correcto</button>
+            <button class="btn btn-incorrect" id="btnIncorrect" title="Respuesta incorrecta">❌ Incorrecto</button>
+            <button class="btn btn-pasapalabra" id="btnPasapalabra" title="Saltar esta letra">⏭ Pasapalabra</button>
+        </div>
+    </div>
+
+    <div class="final-screen" id="finalScreen">
+        <div class="final-card">
+            <h2>🏆 JUEGO TERMINADO</h2>
+            <div class="result-stat">✅ Aciertos: <strong id="finalCorrect">0</strong></div>
+            <div class="result-stat">❌ Errores: <strong id="finalError">0</strong></div>
+            <div class="effectiveness" id="finalEffectiveness">0%</div>
+            <button class="btn" id="btnRestart" style="margin-top:15px;font-size:1rem;padding:14px 30px;">🔄 Jugar nuevamente</button>
+            <div class="history-section" id="historySection">
+                <h4>📋 Historial de partidas</h4>
+                <div id="historyList">Cargando...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+            const TOTAL_TIME = 300;
+
+            const questions = {
+                "A": { question: "Acción que realiza la cinta para mover los productos dentro del horno.", answer: "Avance" },
+                "B": { question: "Producto de panificación que puede elaborarse en horno túnel.", answer: "Bizcocho" },
+                "C": { question: "Elemento que transporta los productos a través del horno.", answer: "Cinta transportadora" },
+                "D": { question: "Contiene la D. Reacción química de oscurecimiento no enzimático que le da el color dorado y el sabor característico a la corteza del pan.", answer: "Maillard" },
+                "E": { question: "Magnitud física que se transfiere al alimento durante el horneado.", answer: "Energía" },
+                "F": { question: "Etapa industrial en la que se elaboran productos alimenticios.", answer: "Fabricación" },
+                "G": { question: "Producto de panificación muy elaborado en hornos túnel.", answer: "Galletita" },
+                "H": { question: "Proceso principal que realiza este equipo.", answer: "Horneado" },
+                "I": { question: "Sector donde se utiliza ampliamente este horno.", answer: "Industria" },
+                "J": { question: "Contiene la J. Acción de unir partes o componentes de la estructura metálica.", answer: "Ensamblaje" },
+                "K": { question: "Unidad utilizada para medir temperaturas absolutas en ingeniería.", answer: "Kelvin" },
+                "L": { question: "Lugar donde se instala el horno dentro de una fábrica.", answer: "Línea de producción" },
+                "M": { question: "Actividad necesaria para conservar el correcto funcionamiento del horno.", answer: "Mantenimiento" },
+                "N": { question: "Proceso de transferencia térmica donde el aire caliente sube y el frío baja generando corrientes dentro del horno.", answer: "Convección" },
+                "Ñ": { question: "Contiene la Ñ. Acción de diseñar o proyectar un equipo industrial.", answer: "Diseño" },
+                "O": { question: "Contiene la O. Tipo de equipo estudiado en la exposición.", answer: "Horno" },
+                "P": { question: "Sistema de trabajo característico del horno túnel.", answer: "Producción continua" },
+                "Q": { question: "El corazón de los hornos a gas; se encarga de realizar la combustión para generar calor.", answer: "Quemador" },
+                "R": { question: "Tipo de transferencia de calor emitida por superficies calientes.", answer: "Radiación" },
+                "S": { question: "Sistema encargado de controlar el funcionamiento del equipo.", answer: "Sensores" },
+                "T": { question: "Nombre del horno estudiado.", answer: "Túnel" },
+                "U": { question: "Característica de la cocción en este tipo de horno.", answer: "Uniformidad" },
+                "V": { question: "Movimiento que favorece la circulación del aire caliente.", answer: "Ventilación" },
+                "W": { question: "Unidad de potencia utilizada para expresar la energía de equipos eléctricos.", answer: "Watt" },
+                "X": { question: "Operación industrial donde se mezclan y transforman ingredientes mediante un tornillo.", answer: "Extrusión" },
+                "Y": { question: "Parte del huevo utilizada para pintar las facturas antes del horneado.", answer: "Yema" },
+                "Z": { question: "Sector del horno túnel por donde ingresa la masa cruda para comenzar su recorrido.", answer: "Zona de carga" }
+            };
+
+            const roscoWrapper = document.getElementById('roscoWrapper');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const badgeCorrect = document.getElementById('badgeCorrect');
+            const badgeError = document.getElementById('badgeError');
+            const letterIndicator = document.getElementById('letterIndicator');
+            const questionText = document.getElementById('questionText');
+            const btnCorrect = document.getElementById('btnCorrect');
+            const btnIncorrect = document.getElementById('btnIncorrect');
+            const btnPasapalabra = document.getElementById('btnPasapalabra');
+            const finalScreen = document.getElementById('finalScreen');
+            const finalCorrect = document.getElementById('finalCorrect');
+            const finalError = document.getElementById('finalError');
+            const finalEffectiveness = document.getElementById('finalEffectiveness');
+            const btnRestart = document.getElementById('btnRestart');
+            const historyList = document.getElementById('historyList');
+
+            let letterStates = {};
+            let currentLetterIndex = 0;
+            let correctCount = 0;
+            let errorCount = 0;
+            let timeLeft = TOTAL_TIME;
+            let timerInterval = null;
+            let gameActive = false;
+            let synth = window.speechSynthesis;
+            let speaking = false;
+            let letterNodes = {};
+
+            function buildRosco() {
+                roscoWrapper.querySelectorAll('.letter-node').forEach(el => el.remove());
+                letterNodes = {};
+                const wrapperRect = roscoWrapper.getBoundingClientRect();
+                const containerSize = Math.min(wrapperRect.width, wrapperRect.height);
+                const radius = containerSize * 0.38;
+                const centerX = containerSize / 2;
+                const centerY = containerSize / 2;
+                const totalLetters = LETTERS.length;
+                LETTERS.forEach((letter, index) => {
+                    const angle = (index / totalLetters) * 2 * Math.PI - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    const node = document.createElement('div');
+                    node.className = 'letter-node pending';
+                    node.textContent = letter;
+                    node.style.position = 'absolute';
+                    node.style.left = (x - 22) + 'px';
+                    node.style.top = (y - 22) + 'px';
+                    roscoWrapper.appendChild(node);
+                    letterNodes[letter] = node;
+                    letterStates[letter] = 'pending';
+                });
+            }
+
+            function updateLetterNode(letter) {
+                const node = letterNodes[letter];
+                if (!node) return;
+                node.className = 'letter-node ' + letterStates[letter];
+                if (letterStates[letter] === 'active') {
+                    node.style.left = (parseFloat(node.style.left) - 4) + 'px';
+                    node.style.top = (parseFloat(node.style.top) - 4) + 'px';
+                }
+            }
+
+            function updateAllLetterNodes() {
+                LETTERS.forEach(letter => {
+                    const node = letterNodes[letter];
+                    if (!node) return;
+                    node.className = 'letter-node ' + (letterStates[letter] || 'pending');
+                });
+                if (gameActive) {
+                    const activeLetter = LETTERS[currentLetterIndex];
+                    if (activeLetter && letterStates[activeLetter] === 'pending') {
+                        letterStates[activeLetter] = 'active';
+                        updateLetterNode(activeLetter);
+                    }
+                }
+            }
+
+            function setActiveLetter(letter) {
+                LETTERS.forEach(l => {
+                    if (letterStates[l] === 'active') letterStates[l] = 'pending';
+                    updateLetterNode(l);
+                });
+                if (letterStates[letter] === 'pending') {
+                    letterStates[letter] = 'active';
+                    updateLetterNode(letter);
+                }
+                currentLetterIndex = LETTERS.indexOf(letter);
+            }
+
+            function speakText(text) {
+                return new Promise((resolve) => {
+                    if (!synth) { resolve(); return; }
+                    synth.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'es-ES';
+                    utterance.rate = 0.95;
+                    utterance.pitch = 1.05;
+                    const voices = synth.getVoices();
+                    const femaleVoice = voices.find(v => v.lang.startsWith('es') && v.name.toLowerCase().includes('female')) ||
+                                        voices.find(v => v.lang.startsWith('es') && (v.name.toLowerCase().includes('mujer') || v.name.toLowerCase().includes('femenina'))) ||
+                                        voices.find(v => v.lang.startsWith('es'));
+                    if (femaleVoice) utterance.voice = femaleVoice;
+                    speaking = true;
+                    utterance.onend = () => { speaking = false; resolve(); };
+                    utterance.onerror = () => { speaking = false; resolve(); };
+                    synth.speak(utterance);
+                    setTimeout(() => { if (speaking) { synth.cancel(); speaking = false; resolve(); } }, 15000);
+                });
+            }
+
+            async function askQuestion(letter) {
+                if (!gameActive) return;
+                const qData = questions[letter];
+                if (!qData) return;
+                letterIndicator.textContent = 'LETRA ' + letter;
+                questionText.textContent = qData.question;
+                setActiveLetter(letter);
+                enableButtons(true);
+                speakText(qData.question);
+            }
+
+            function enableButtons(enable) {
+                btnCorrect.disabled = !enable;
+                btnIncorrect.disabled = !enable;
+                btnPasapalabra.disabled = !enable;
+            }
+
+            function handleCorrect(letter) {
+                letterStates[letter] = 'correct';
+                updateLetterNode(letter);
+                correctCount++;
+                badgeCorrect.textContent = '✅ ' + correctCount;
+                playSound('correct');
+                speakText('Correcto');
+                advanceToNext();
+            }
+
+            function handleIncorrect(letter) {
+                letterStates[letter] = 'incorrect';
+                updateLetterNode(letter);
+                errorCount++;
+                badgeError.textContent = '❌ ' + errorCount;
+                playSound('error');
+                speakText('Incorrecto');
+                advanceToNext();
+            }
+
+            function advanceToNext() {
+                if (!gameActive) return;
+                updatePendingList();
+                if (pendingLetters.length === 0) {
+                    endGame();
+                    return;
+                }
+                let nextIndex = (currentLetterIndex + 1) % LETTERS.length;
+                let attempts = 0;
+                while (letterStates[LETTERS[nextIndex]] !== 'pending' && attempts < LETTERS.length) {
+                    nextIndex = (nextIndex + 1) % LETTERS.length;
+                    attempts++;
+                }
+                if (attempts >= LETTERS.length || letterStates[LETTERS[nextIndex]] !== 'pending') {
+                    endGame();
+                    return;
+                }
+                currentLetterIndex = nextIndex;
+                const nextLetter = LETTERS[currentLetterIndex];
+                setTimeout(() => askQuestion(nextLetter), 400);
+            }
+
+            function updatePendingList() {
+                pendingLetters = LETTERS.filter(l => letterStates[l] === 'pending');
+            }
+
+            function pasapalabra() {
+                if (!gameActive) return;
+                if (speaking) synth.cancel();
+                speaking = false;
+                const currentLetter = LETTERS[currentLetterIndex];
+                if (letterStates[currentLetter] === 'active') {
+                    letterStates[currentLetter] = 'pending';
+                    updateLetterNode(currentLetter);
+                }
+                updatePendingList();
+                if (pendingLetters.length === 0) {
+                    endGame();
+                    return;
+                }
+                let nextIndex = (currentLetterIndex + 1) % LETTERS.length;
+                let attempts = 0;
+                while (letterStates[LETTERS[nextIndex]] !== 'pending' && attempts < LETTERS.length) {
+                    nextIndex = (nextIndex + 1) % LETTERS.length;
+                    attempts++;
+                }
+                if (attempts >= LETTERS.length || letterStates[LETTERS[nextIndex]] !== 'pending') {
+                    endGame();
+                    return;
+                }
+                currentLetterIndex = nextIndex;
+                const nextLetter = LETTERS[currentLetterIndex];
+                setTimeout(() => askQuestion(nextLetter), 300);
+            }
+
+            function playSound(type) {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    gain.gain.value = 0.3;
+                    if (type === 'correct') {
+                        osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                        osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+                        osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+                        osc.type = 'triangle';
+                    } else {
+                        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                        osc.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
+                        osc.type = 'sawtooth';
+                    }
+                    osc.start(audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (type === 'correct' ? 0.4 : 0.3));
+                    osc.stop(audioCtx.currentTime + (type === 'correct' ? 0.4 : 0.3));
+                } catch (e) {}
+            }
+
+            function startTimer() {
+                timeLeft = TOTAL_TIME;
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 60) timerDisplay.classList.add('urgent');
+                    if (timeLeft <= 0) endGame();
+                }, 1000);
+            }
+
+            function updateTimerDisplay() {
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                timerDisplay.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+
+            function stopTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = null;
+                timerDisplay.classList.remove('urgent');
+            }
+
+            function endGame() {
+                if (!gameActive) return;
+                gameActive = false;
+                stopTimer();
+                if (speaking) synth.cancel();
+                speaking = false;
+                enableButtons(false);
+                LETTERS.forEach(l => {
+                    if (letterStates[l] === 'active') letterStates[l] = 'pending';
+                    updateLetterNode(l);
+                });
+                const totalAnswered = correctCount + errorCount;
+                const effectiveness = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+                finalCorrect.textContent = correctCount;
+                finalError.textContent = errorCount;
+                finalEffectiveness.textContent = effectiveness + '%';
+                saveResult(correctCount, errorCount, effectiveness);
+                loadHistory();
+                finalScreen.classList.add('show');
+            }
+
+            function resetGame() {
+                stopTimer();
+                if (speaking) synth.cancel();
+                speaking = false;
+                gameActive = false;
+                correctCount = 0;
+                errorCount = 0;
+                timeLeft = TOTAL_TIME;
+                updateTimerDisplay();
+                timerDisplay.classList.remove('urgent');
+                badgeCorrect.textContent = '✅ 0';
+                badgeError.textContent = '❌ 0';
+                LETTERS.forEach(l => { letterStates[l] = 'pending'; updateLetterNode(l); });
+                currentLetterIndex = 0;
+                pendingLetters = [...LETTERS];
+                letterIndicator.textContent = 'LETRA A';
+                questionText.textContent = 'Preparando juego...';
+                finalScreen.classList.remove('show');
+                enableButtons(false);
+                updateAllLetterNodes();
+            }
+
+            function startGame() {
+                resetGame();
+                gameActive = true;
+                startTimer();
+                const firstLetter = LETTERS[0];
+                letterStates[firstLetter] = 'active';
+                updateLetterNode(firstLetter);
+                currentLetterIndex = 0;
+                enableButtons(true);
+                setTimeout(() => askQuestion(firstLetter), 600);
+            }
+
+            function saveResult(correct, errors, effectiveness) {
+                const record = {
+                    fecha: new Date().toLocaleString('es-AR'),
+                    aciertos: correct,
+                    errores: errors,
+                    efectividad: effectiveness
+                };
+                let history = [];
+                try { history = JSON.parse(localStorage.getItem('pasapalabra_horno_tunel_history') || '[]'); } catch (e) { history = []; }
+                history.unshift(record);
+                if (history.length > 30) history = history.slice(0, 30);
+                localStorage.setItem('pasapalabra_horno_tunel_history', JSON.stringify(history));
+            }
+
+            function loadHistory() {
+                let history = [];
+                try { history = JSON.parse(localStorage.getItem('pasapalabra_horno_tunel_history') || '[]'); } catch (e) { history = []; }
+                if (history.length === 0) {
+                    historyList.innerHTML = '<div style="text-align:center;color:#888;">Sin partidas guardadas</div>';
+                    return;
+                }
+                historyList.innerHTML = history.map(h =>
+                    `<div class="history-row"><span>${h.fecha}</span><span>✅${h.aciertos} ❌${h.errores} <strong>${h.efectividad}%</strong></span></div>`
+                ).join('');
+            }
+
+            btnCorrect.addEventListener('click', () => {
+                if (!gameActive) return;
+                const currentLetter = LETTERS[currentLetterIndex];
+                if (letterStates[currentLetter] !== 'active') return;
+                enableButtons(false);
+                handleCorrect(currentLetter);
+            });
+
+            btnIncorrect.addEventListener('click', () => {
+                if (!gameActive) return;
+                const currentLetter = LETTERS[currentLetterIndex];
+                if (letterStates[currentLetter] !== 'active') return;
+                enableButtons(false);
+                handleIncorrect(currentLetter);
+            });
+
+            btnPasapalabra.addEventListener('click', pasapalabra);
+
+            btnRestart.addEventListener('click', () => {
+                finalScreen.classList.remove('show');
+                startGame();
+            });
+
+            function handleResize() {
+                const wrapperRect = roscoWrapper.getBoundingClientRect();
+                const containerSize = Math.min(wrapperRect.width, wrapperRect.height);
+                const radius = containerSize * 0.38;
+                const centerX = containerSize / 2;
+                const centerY = containerSize / 2;
+                LETTERS.forEach((letter, index) => {
+                    const node = letterNodes[letter];
+                    if (!node) return;
+                    const angle = (index / LETTERS.length) * 2 * Math.PI - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    const nodeSize = letterStates[letter] === 'active' ? 52 : 44;
+                    node.style.left = (x - nodeSize / 2) + 'px';
+                    node.style.top = (y - nodeSize / 2) + 'px';
+                });
+            }
+
+            window.addEventListener('resize', handleResize);
+
+            function init() {
+                buildRosco();
+                updateAllLetterNodes();
+                loadHistory();
+                synth = window.speechSynthesis;
+                letterIndicator.textContent = 'LETRA A';
+                questionText.textContent = 'El conductor debe pulsar "Correcto" o "Incorrecto" según la respuesta.';
+                gameActive = false;
+                enableButtons(false);
+                setTimeout(() => startGame(), 800);
+            }
+
+            setTimeout(() => handleResize(), 300);
+            setTimeout(() => handleResize(), 1000);
+            init();
+        })();
+    </script>
+</body>
+</html>
